@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LoanIQ — Results</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>">
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="loading-overlay" id="loading-overlay">
+    <div class="spinner"></div>
+    <div class="loading-text" id="loading-text">Loading...</div>
+</div>
+<div class="toast-container" id="toast-container"></div>
+
+<nav class="navbar">
+    <div class="navbar-inner">
+        <a href="/" class="navbar-brand">
+            <div class="logo-icon">LQ</div>
+            <span>LoanIQ</span>
+        </a>
+        <ul class="navbar-links">
+            <li><a href="/">Home</a></li>
+            <li><a href="/static/apply.html">Apply</a></li>
+            <li><a href="/static/results.html" class="active">Results</a></li>
+        </ul>
+    </div>
+</nav>
+
+<section class="section active">
+    <div class="app-container">
+        <div class="results-header">
+            <div class="status-badge" id="result-status-badge">
+                <span id="result-status-icon">✅</span>
+                <span id="result-status-text">Loading...</span>
+            </div>
+            <p class="text-muted" id="result-applicant-info"></p>
+        </div>
+
+        <div class="stat-row" id="result-stats-row">
+            <div class="stat-card">
+                <div class="stat-label">Max Eligible Loan</div>
+                <div class="stat-value gradient" id="stat-max-loan">—</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Loan Type</div>
+                <div class="stat-value" id="stat-loan-type">—</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">ML Probability</div>
+                <div class="stat-value gradient" id="stat-ml-prob">—</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Application ID</div>
+                <div class="stat-value" id="stat-app-id">—</div>
+            </div>
+        </div>
+
+        <div class="results-grid">
+            <div class="glass-card">
+                <h3 style="font-size: 1rem; font-weight: 700; margin-bottom: 16px; color: var(--text-bright);">Score Radar</h3>
+                <div class="radar-container">
+                    <canvas id="radar-chart" width="300" height="300"></canvas>
+                </div>
+            </div>
+            <div class="glass-card">
+                <h3 style="font-size: 1rem; font-weight: 700; margin-bottom: 20px; color: var(--text-bright);">Score Breakdown</h3>
+                <div id="score-bars-container"></div>
+            </div>
+        </div>
+
+        <div class="glass-card mt-24" id="ml-compare-card">
+            <h3 style="font-size: 1rem; font-weight: 700; margin-bottom: 20px; color: var(--text-bright);">ML vs Rule-Based Comparison</h3>
+            <div class="ml-compare">
+                <div class="ml-card glass-card">
+                    <div class="ml-title">Rule-Based Engine</div>
+                    <div class="ml-decision" id="ml-rule-decision">—</div>
+                    <div class="ml-score" id="ml-rule-scores">Financial: — | Potential: —</div>
+                </div>
+                <div class="vs-badge">VS</div>
+                <div class="ml-card glass-card">
+                    <div class="ml-title">ML Model (LogReg + DTree)</div>
+                    <div class="ml-decision" id="ml-model-decision">—</div>
+                    <div class="ml-score" id="ml-model-scores">Probability: — | Amount: —</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="text-center mt-32">
+            <button class="btn btn-primary btn-lg" id="proceed-disburse-btn" onclick="startDisbursement()">
+                💳 Proceed to Disbursement
+            </button>
+        </div>
+    </div>
+</section>
+
+<script>
+const result = JSON.parse(localStorage.getItem('applicationResult'));
+if (!result) { window.location.href = '/static/apply.html'; }
+
+function formatCurrency(amount) {
+    if (!amount) return '—';
+    try { return '₹' + new Intl.NumberFormat('en-IN').format(Math.round(amount)); }
+    catch (e) { return '₹' + amount; }
+}
+
+function showLoading(t) { document.getElementById('loading-text').textContent = t || 'Loading...'; document.getElementById('loading-overlay').classList.add('active'); }
+function hideLoading() { document.getElementById('loading-overlay').classList.remove('active'); }
+function showToast(m, type) {
+    type = type || 'info';
+    const icons = { success: '✅', error: '❌', info: 'ℹ️' };
+    const toast = document.createElement('div'); toast.className = 'toast ' + type;
+    toast.innerHTML = '<span>' + (icons[type]||'') + '</span><span>' + m + '</span>';
+    document.getElementById('toast-container').appendChild(toast);
+    setTimeout(() => { toast.style.opacity='0'; toast.style.transform='translateX(60px)'; toast.style.transition='all 0.3s ease'; setTimeout(() => toast.remove(), 300); }, 4000);
+}
+
+if (result) {
+    const isApproved = result.status.includes('Approved');
+    const badge = document.getElementById('result-status-badge');
+    badge.className = 'status-badge ' + (isApproved ? 'approved' : 'rejected');
+    document.getElementById('result-status-icon').textContent = isApproved ? '✅' : '❌';
+    document.getElementById('result-status-text').textContent = result.status;
+    document.getElementById('result-applicant-info').textContent = 'Application #' + result.id + ' — ' + result.name;
+    document.getElementById('stat-max-loan').textContent = isApproved ? formatCurrency(result.max_loan) : 'N/A';
+    document.getElementById('stat-loan-type').textContent = result.loan_type;
+    document.getElementById('stat-ml-prob').textContent = result.ml_approval_prob !== null ? (result.ml_approval_prob * 100).toFixed(1) + '%' : 'N/A';
+    document.getElementById('stat-app-id').textContent = '#' + result.id;
+
+    const scores = result.scores;
+    const scoreData = [
+        { key: 'ASI', value: scores.asi, label: 'Academic Strength Index', color: 'cyan' },
+        { key: 'FNS', value: scores.fns, label: 'Financial Need Score', color: 'purple' },
+        { key: 'CRS', value: scores.crs, label: 'Credit Risk Score', color: 'green' },
+        { key: 'ICS', value: scores.ics, label: 'Institution Credibility Score', color: 'amber' },
+        { key: 'LRS', value: scores.lrs, label: 'Loan Repayment Score', color: 'blue' },
+        { key: 'PPS', value: scores.pps, label: 'Potential Performance Score', color: 'pink' },
+    ];
+
+    document.getElementById('score-bars-container').innerHTML = scoreData.map(s => `
+        <div class="score-bar-container">
+            <div class="score-bar-header">
+                <span class="score-bar-label">${s.key} — ${s.label}</span>
+                <span class="score-bar-value">${(s.value * 100).toFixed(1)}%</span>
+            </div>
+            <div class="score-bar-track">
+                <div class="score-bar-fill ${s.color}" data-width="${s.value * 100}"></div>
+            </div>
+        </div>
+    `).join('');
+
+    requestAnimationFrame(() => {
+        setTimeout(() => {
+            document.querySelectorAll('.score-bar-fill').forEach(bar => { bar.style.width = bar.dataset.width + '%'; });
+        }, 100);
+    });
+
+    document.getElementById('ml-rule-decision').textContent = result.status;
+    document.getElementById('ml-rule-decision').style.color = isApproved ? 'var(--accent-green)' : 'var(--accent-red)';
+    document.getElementById('ml-rule-scores').textContent = 'Financial: ' + (scores.financial * 100).toFixed(1) + '% | Potential: ' + (scores.potential * 100).toFixed(1) + '%';
+
+    if (result.ml_approval_prob !== null) {
+        const mlApproved = result.ml_approval_prob >= 0.5;
+        document.getElementById('ml-model-decision').textContent = mlApproved ? 'Approved' : 'Rejected';
+        document.getElementById('ml-model-decision').style.color = mlApproved ? 'var(--accent-green)' : 'var(--accent-red)';
+        document.getElementById('ml-model-scores').textContent = 'Probability: ' + (result.ml_approval_prob * 100).toFixed(1) + '% | Amount: ' + (result.ml_loan_amount ? formatCurrency(result.ml_loan_amount) : 'N/A');
+    }
+
+    document.getElementById('proceed-disburse-btn').classList.toggle('hidden', !isApproved);
+
+    // Auto-navigate to disbursement after 4 seconds if approved
+    if (isApproved) {
+        setTimeout(() => { showToast('Auto-navigating to Disbursement...', 'info'); startDisbursement(); }, 4000);
+    }
+
+    // Fetch ML comparison
+    fetch('/api/ml-predict/' + result.id).then(r => r.ok ? r.json() : null).then(ml => {
+        if (ml) {
+            const mlApproved = ml.recommendation === 'Approved';
+            document.getElementById('ml-model-decision').textContent = ml.recommendation;
+            document.getElementById('ml-model-decision').style.color = mlApproved ? 'var(--accent-green)' : 'var(--accent-red)';
+            document.getElementById('ml-model-scores').textContent = 'Probability: ' + (ml.ml_based.ml_approval_prob * 100).toFixed(1) + '% | Amount: ' + formatCurrency(ml.ml_based.ml_loan_amount);
+        }
+    }).catch(() => {});
+
+    // Draw radar chart
+    const canvas = document.getElementById('radar-chart');
+    const ctx = canvas.getContext('2d');
+    const size = 300, center = size / 2, radius = 110, levels = 5;
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = size * dpr; canvas.height = size * dpr;
+    canvas.style.width = size + 'px'; canvas.style.height = size + 'px';
+    ctx.scale(dpr, dpr);
+    const n = scoreData.length, angleStep = (Math.PI * 2) / n, startAngle = -Math.PI / 2;
+    const labelColors = { 'ASI': '#00d4ff', 'FNS': '#7c3aed', 'CRS': '#10b981', 'ICS': '#f59e0b', 'LRS': '#3b82f6', 'PPS': '#f43f5e' };
+
+    let progress = 0;
+    function animate() {
+        progress += 0.03; if (progress > 1) progress = 1;
+        ctx.clearRect(0, 0, size, size);
+        for (let level = 1; level <= levels; level++) {
+            const r = (radius / levels) * level;
+            ctx.beginPath();
+            for (let j = 0; j <= n; j++) {
+                const angle = startAngle + angleStep * j;
+                const px = center + r * Math.cos(angle), py = center + r * Math.sin(angle);
+                j === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+            }
+            ctx.closePath(); ctx.strokeStyle = 'rgba(255,255,255,0.06)'; ctx.lineWidth = 1; ctx.stroke();
+        }
+        for (let i = 0; i < n; i++) {
+            const angle = startAngle + angleStep * i;
+            ctx.beginPath(); ctx.moveTo(center, center);
+            ctx.lineTo(center + radius * Math.cos(angle), center + radius * Math.sin(angle));
+            ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1; ctx.stroke();
+        }
+        for (let i = 0; i < n; i++) {
+            const angle = startAngle + angleStep * i;
+            const labelR = radius + 24;
+            ctx.font = '600 11px Inter, sans-serif';
+            ctx.fillStyle = labelColors[scoreData[i].key] || 'rgba(255,255,255,0.7)';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(scoreData[i].key, center + labelR * Math.cos(angle), center + labelR * Math.sin(angle));
+        }
+        ctx.beginPath();
+        for (let i = 0; i <= n; i++) {
+            const idx = i % n, angle = startAngle + angleStep * idx;
+            const r = radius * scoreData[idx].value * progress;
+            const x = center + r * Math.cos(angle), y = center + r * Math.sin(angle);
+            i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        const gradient = ctx.createLinearGradient(center - radius, center - radius, center + radius, center + radius);
+        gradient.addColorStop(0, 'rgba(0,212,255,0.15)'); gradient.addColorStop(1, 'rgba(124,58,237,0.15)');
+        ctx.fillStyle = gradient; ctx.fill();
+        const sg = ctx.createLinearGradient(center - radius, center, center + radius, center);
+        sg.addColorStop(0, '#00d4ff'); sg.addColorStop(1, '#7c3aed');
+        ctx.strokeStyle = sg; ctx.lineWidth = 2; ctx.stroke();
+        for (let i = 0; i < n; i++) {
+            const angle = startAngle + angleStep * i;
+            const r = radius * scoreData[i].value * progress;
+            ctx.beginPath(); ctx.arc(center + r * Math.cos(angle), center + r * Math.sin(angle), 4, 0, Math.PI * 2);
+            ctx.fillStyle = '#00d4ff'; ctx.fill(); ctx.strokeStyle = '#0a0e27'; ctx.lineWidth = 2; ctx.stroke();
+        }
+        if (progress < 1) requestAnimationFrame(animate);
+    }
+    requestAnimationFrame(animate);
+}
+
+async function startDisbursement() {
+    if (!result) return;
+    showLoading('Setting up disbursement...');
+    try {
+        const res = await fetch('/api/disburse/' + result.id, { method: 'POST' });
+        if (!res.ok) { const err = await res.json(); throw new Error(err.detail || 'Failed'); }
+        const disb = await res.json();
+        localStorage.setItem('disbursement', JSON.stringify(disb));
+        localStorage.setItem('applicationId', result.id);
+        hideLoading();
+        showToast('Disbursement created! Redirecting...', 'success');
+        setTimeout(() => { window.location.href = '/static/disburse.html'; }, 1500);
+    } catch (err) { hideLoading(); showToast('Error: ' + err.message, 'error'); }
+}
+</script>
+</body>
+</html>

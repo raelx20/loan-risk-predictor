@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LoanIQ — Disbursement</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>">
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="loading-overlay" id="loading-overlay">
+    <div class="spinner"></div>
+    <div class="loading-text" id="loading-text">Loading...</div>
+</div>
+<div class="toast-container" id="toast-container"></div>
+
+<nav class="navbar">
+    <div class="navbar-inner">
+        <a href="/" class="navbar-brand">
+            <div class="logo-icon">LQ</div>
+            <span>LoanIQ</span>
+        </a>
+        <ul class="navbar-links">
+            <li><a href="/">Home</a></li>
+            <li><a href="/static/apply.html">Apply</a></li>
+            <li><a href="/static/disburse.html" class="active">Disbursement</a></li>
+            <li><a href="/static/monitor.html">Monitor</a></li>
+        </ul>
+    </div>
+</nav>
+
+<section class="section active">
+    <div class="app-container">
+        <div class="text-center">
+            <h2 class="section-title">Disbursement Schedule</h2>
+            <p class="section-subtitle">Track your loan disbursement progress</p>
+        </div>
+
+        <div class="disb-header">
+            <div>
+                <span class="disb-type-badge" id="disb-type-badge">—</span>
+            </div>
+            <div class="stat-row" style="margin-bottom: 0;">
+                <div class="stat-card">
+                    <div class="stat-label">Approved</div>
+                    <div class="stat-value gradient" id="disb-approved">—</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Released</div>
+                    <div class="stat-value text-green" id="disb-released">—</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Remaining</div>
+                    <div class="stat-value text-amber" id="disb-remaining">—</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="results-grid">
+            <div class="glass-card">
+                <h3 style="font-size: 1rem; font-weight: 700; margin-bottom: 8px; color: var(--text-bright);">Disbursement Progress</h3>
+                <div class="progress-ring-container">
+                    <div class="progress-ring-wrapper">
+                        <svg width="160" height="160" viewBox="0 0 160 160">
+                            <defs>
+                                <linearGradient id="progressGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="#00d4ff"/>
+                                    <stop offset="100%" stop-color="#7c3aed"/>
+                                </linearGradient>
+                            </defs>
+                            <circle class="progress-ring-bg" cx="80" cy="80" r="65"/>
+                            <circle class="progress-ring-fill" id="progress-ring-fill" cx="80" cy="80" r="65"
+                                    stroke-dasharray="408.4" stroke-dashoffset="408.4"/>
+                        </svg>
+                        <div class="progress-ring-text">
+                            <span class="percent" id="progress-percent">0%</span>
+                            <span class="label">Progress</span>
+                        </div>
+                    </div>
+                    <div>
+                        <span class="timeline-tag" id="disb-status-badge">Active</span>
+                    </div>
+                </div>
+            </div>
+            <div class="glass-card">
+                <h3 style="font-size: 1rem; font-weight: 700; margin-bottom: 20px; color: var(--text-bright);">Release Timeline</h3>
+                <div class="timeline" id="disb-timeline"></div>
+            </div>
+        </div>
+
+        <div class="glass-card mt-24" id="release-controls">
+            <h3 style="font-size: 1rem; font-weight: 700; margin-bottom: 16px; color: var(--text-bright);">Release Next Installment</h3>
+            <div class="release-form">
+                <div class="form-group">
+                    <label class="form-label" for="release-asi">Current ASI</label>
+                    <input class="form-input" id="release-asi" type="number" step="0.01" min="0" max="1" placeholder="e.g. 0.75">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="release-prev-asi">Previous ASI</label>
+                    <input class="form-input" id="release-prev-asi" type="number" step="0.01" min="0" max="1" placeholder="Optional">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="release-missed">Missed Payments</label>
+                    <input class="form-input" id="release-missed" type="number" min="0" value="0">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">&nbsp;</label>
+                    <button class="btn btn-primary" onclick="releaseInstallment()">Release →</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass-card mt-24 hidden" id="resume-controls">
+            <h3 style="font-size: 1rem; font-weight: 700; margin-bottom: 16px; color: var(--text-bright);">⚠️ Disbursement Paused</h3>
+            <p class="text-muted mb-16">Disbursement has been paused due to high risk. Provide improved ASI to resume.</p>
+            <div style="display: flex; gap: 12px; align-items: end;">
+                <div class="form-group">
+                    <label class="form-label" for="resume-asi">Current ASI (≥ 0.70 required)</label>
+                    <input class="form-input" id="resume-asi" type="number" step="0.01" min="0" max="1" placeholder="e.g. 0.75">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">&nbsp;</label>
+                    <button class="btn btn-success" onclick="resumeDisbursement()">Resume Disbursement</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+const appId = localStorage.getItem('applicationId');
+let disb = JSON.parse(localStorage.getItem('disbursement'));
+
+if (!disb) { window.location.href = '/static/apply.html'; }
+
+function formatCurrency(amount) {
+    if (!amount) return '—';
+    try { return '₹' + new Intl.NumberFormat('en-IN').format(Math.round(amount)); }
+    catch (e) { return '₹' + amount; }
+}
+function showLoading(t) { document.getElementById('loading-text').textContent = t || 'Loading...'; document.getElementById('loading-overlay').classList.add('active'); }
+function hideLoading() { document.getElementById('loading-overlay').classList.remove('active'); }
+function showToast(m, type) {
+    type = type || 'info';
+    const icons = { success: '✅', error: '❌', info: 'ℹ️' };
+    const toast = document.createElement('div'); toast.className = 'toast ' + type;
+    toast.innerHTML = '<span>' + (icons[type]||'') + '</span><span>' + m + '</span>';
+    document.getElementById('toast-container').appendChild(toast);
+    setTimeout(() => { toast.style.opacity='0'; toast.style.transform='translateX(60px)'; toast.style.transition='all 0.3s ease'; setTimeout(() => toast.remove(), 300); }, 4000);
+}
+
+if (disb) {
+    document.getElementById('disb-type-badge').textContent = (disb.loan_type === 'Full' ? '🏦 Full Disbursement' : '📅 Phased Disbursement');
+    document.getElementById('disb-approved').textContent = formatCurrency(disb.approved);
+    document.getElementById('disb-released').textContent = formatCurrency(disb.released);
+    document.getElementById('disb-remaining').textContent = formatCurrency(disb.remaining);
+
+    const progress = disb.approved > 0 ? (disb.released / disb.approved) * 100 : 0;
+    const circumference = 408.4;
+    document.getElementById('progress-ring-fill').style.strokeDashoffset = circumference - (progress / 100) * circumference;
+    document.getElementById('progress-percent').textContent = progress.toFixed(1) + '%';
+
+    const badge = document.getElementById('disb-status-badge');
+    badge.textContent = disb.status;
+    badge.className = 'timeline-tag ' + (disb.status === 'Active' ? 'released' : disb.status === 'Paused' ? 'paused' : disb.status === 'Completed' ? 'released' : 'pending');
+
+    document.getElementById('disb-timeline').innerHTML = disb.schedule.map((item, i) => {
+        const isReleased = item.released === true;
+        const label = item.stage ? item.stage : ('Year ' + item.year);
+        return `<div class="timeline-item"><div class="timeline-dot ${isReleased ? 'released' : 'pending'}"></div><div class="timeline-card"><div class="tl-info"><h4>${label} Installment</h4><span>Installment #${i + 1}</span></div><div style="display:flex;align-items:center;gap:12px;"><span class="tl-amount">${formatCurrency(item.amount)}</span><span class="timeline-tag ${isReleased ? 'released' : 'pending'}">${isReleased ? 'Released' : 'Pending'}</span></div></div></div>`;
+    }).join('');
+
+    document.getElementById('resume-controls').classList.toggle('hidden', disb.status !== 'Paused');
+
+    // Auto-navigate to monitor after 4 seconds
+    setTimeout(() => { showToast('Auto-navigating to Risk Monitor...', 'info'); window.location.href = '/static/monitor.html'; }, 4000);
+}
+
+async function releaseInstallment() {
+    if (!appId) return;
+    const currentASI = parseFloat(document.getElementById('release-asi').value);
+    if (isNaN(currentASI) || currentASI < 0 || currentASI > 1) { showToast('Please enter a valid ASI (0–1)', 'error'); return; }
+    const payload = { current_ASI: currentASI, prev_ASI: parseFloat(document.getElementById('release-prev-asi').value) || null, missed: parseInt(document.getElementById('release-missed').value) || 0 };
+
+    showLoading('Releasing installment...');
+    try {
+        const res = await fetch('/api/release/' + appId, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        if (!res.ok) { const err = await res.json(); throw new Error(err.detail || 'Release failed'); }
+        const result = await res.json();
+        hideLoading();
+        showToast(result.message + (result.risk ? ' (Risk: ' + result.risk.level + ')' : ''), result.message === 'Installment released' ? 'success' : 'info');
+
+        // Refresh status
+        const statusRes = await fetch('/api/status/' + appId);
+        if (statusRes.ok) {
+            const status = await statusRes.json();
+            document.getElementById('disb-released').textContent = formatCurrency(status.released);
+            document.getElementById('disb-remaining').textContent = formatCurrency(status.remaining);
+            document.getElementById('progress-ring-fill').style.strokeDashoffset = 408.4 - (status.progress_percent / 100) * 408.4;
+            document.getElementById('progress-percent').textContent = status.progress_percent.toFixed(1) + '%';
+        }
+    } catch (err) { hideLoading(); showToast('Error: ' + err.message, 'error'); }
+}
+
+async function resumeDisbursement() {
+    if (!appId) return;
+    const currentASI = parseFloat(document.getElementById('resume-asi').value);
+    if (isNaN(currentASI) || currentASI < 0 || currentASI > 1) { showToast('Please enter a valid ASI (0–1)', 'error'); return; }
+    try {
+        const res = await fetch('/api/resume/' + appId, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ current_ASI: currentASI }) });
+        if (!res.ok) throw new Error('Resume failed');
+        const result = await res.json();
+        showToast(result.message, result.message === 'Resumed' ? 'success' : 'info');
+        setTimeout(() => location.reload(), 1000);
+    } catch (err) { showToast('Error: ' + err.message, 'error'); }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LoanIQ — Apply</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>">
+    <style>
+        .section.active { padding-top: 80px; min-height: auto; }
+        .wizard-container { margin-top: 0; }
+    </style>
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="loading-overlay" id="loading-overlay">
+    <div class="spinner"></div>
+    <div class="loading-text" id="loading-text">Processing application...</div>
+</div>
+<div class="toast-container" id="toast-container"></div>
+
+<nav class="navbar">
+    <div class="navbar-inner">
+        <a href="/" class="navbar-brand">
+            <div class="logo-icon">LQ</div>
+            <span>LoanIQ</span>
+        </a>
+        <ul class="navbar-links">
+            <li><a href="/">Home</a></li>
+            <li><a href="/static/apply.html" class="active">Apply</a></li>
+        </ul>
+    </div>
+</nav>
+
+<section class="section active">
+    <div class="app-container">
+        <div class="text-center">
+            <h2 class="section-title">Loan Application</h2>
+            <p class="section-subtitle">Fill in your details to get an instant loan prediction</p>
+        </div>
+
+        <div class="wizard-container">
+            <div class="wizard-steps" id="wizard-steps">
+                <div class="wizard-step-item">
+                    <div class="wizard-step-dot active" data-wstep="0">1</div>
+                </div>
+                <div class="wizard-step-line"></div>
+                <div class="wizard-step-item">
+                    <div class="wizard-step-dot" data-wstep="1">2</div>
+                </div>
+                <div class="wizard-step-line"></div>
+                <div class="wizard-step-item">
+                    <div class="wizard-step-dot" data-wstep="2">3</div>
+                </div>
+                <div class="wizard-step-line"></div>
+                <div class="wizard-step-item">
+                    <div class="wizard-step-dot" data-wstep="3">4</div>
+                </div>
+            </div>
+
+            <div class="glass-card glow-cyan">
+                <form id="loan-form" onsubmit="return false;">
+
+                    <!-- Step 1: Academic -->
+                    <div class="wizard-panel active" id="wizard-step-0">
+                        <h3 class="wizard-panel-title">📚 Academic Information</h3>
+                        <p class="wizard-panel-desc">Tell us about your academic background</p>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label class="form-label" for="input-name">Full Name</label>
+                                <input class="form-input" id="input-name" type="text" placeholder="Enter your name" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="input-year">Year of Study</label>
+                                <select class="form-input" id="input-year" required>
+                                    <option value="1">1st Year</option>
+                                    <option value="2" selected>2nd Year</option>
+                                    <option value="3">3rd Year</option>
+                                    <option value="4">4th Year</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="input-marks">Marks / CGPA</label>
+                                <input class="form-input" id="input-marks" type="number" step="0.1" placeholder="e.g. 8.5" required>
+                                <span class="form-hint" id="marks-hint">CGPA (0–10) for Year 2–4</span>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="input-exam">Exam Score</label>
+                                <input class="form-input" id="input-exam" type="number" step="0.1" placeholder="e.g. 82" required>
+                                <span class="form-hint" id="exam-hint">Competitive Exam Score (0–100)</span>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="input-attempts">Attempts</label>
+                                <input class="form-input" id="input-attempts" type="number" min="1" value="1" required>
+                                <span class="form-hint">Number of admission attempts</span>
+                            </div>
+                        </div>
+                        <div class="wizard-actions">
+                            <div></div>
+                            <button class="btn btn-primary" type="button" onclick="wizardNext()">Next: Financial →</button>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Financial -->
+                    <div class="wizard-panel" id="wizard-step-1">
+                        <h3 class="wizard-panel-title">💰 Financial Information</h3>
+                        <p class="wizard-panel-desc">Provide your family's financial details</p>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label class="form-label" for="input-income">Annual Family Income (₹)</label>
+                                <input class="form-input" id="input-income" type="number" placeholder="e.g. 400000" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="input-family">Family Size</label>
+                                <input class="form-input" id="input-family" type="number" min="1" value="4" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="input-expenses">Annual Expenses (₹)</label>
+                                <input class="form-input" id="input-expenses" type="number" placeholder="e.g. 300000" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="input-existing-loans">Existing Loans (₹)</label>
+                                <input class="form-input" id="input-existing-loans" type="number" value="0">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="input-emi">Monthly EMI (₹)</label>
+                                <input class="form-input" id="input-emi" type="number" value="0">
+                            </div>
+                        </div>
+                        <div class="wizard-actions">
+                            <button class="btn btn-secondary" type="button" onclick="wizardPrev()">← Back</button>
+                            <button class="btn btn-primary" type="button" onclick="wizardNext()">Next: Institutional →</button>
+                        </div>
+                    </div>
+
+                    <!-- Step 3: Institutional & Credit -->
+                    <div class="wizard-panel" id="wizard-step-2">
+                        <h3 class="wizard-panel-title">🏛️ Institution & Credit</h3>
+                        <p class="wizard-panel-desc">Institution ranking and credit history</p>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label class="form-label" for="input-rank">Institution Rank</label>
+                                <input class="form-input" id="input-rank" type="number" min="1" max="1000" placeholder="e.g. 50" required>
+                                <span class="form-hint">NIRF or equivalent (1–1000)</span>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="input-placement">Placement Rate (%)</label>
+                                <input class="form-input" id="input-placement" type="number" min="0" max="100" step="0.1" placeholder="e.g. 85" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="input-credit">Credit Score</label>
+                                <input class="form-input" id="input-credit" type="number" min="300" max="900" value="700">
+                                <span class="form-hint">CIBIL score (300–900)</span>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="input-defaults">Past Defaults</label>
+                                <input class="form-input" id="input-defaults" type="number" min="0" value="0">
+                                <span class="form-hint">Loans not paid on time</span>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="input-loan-amount">Loan Amount Required (₹)</label>
+                                <input class="form-input" id="input-loan-amount" type="number" placeholder="e.g. 800000">
+                                <span class="form-hint">Leave blank for maximum eligible</span>
+                            </div>
+                        </div>
+                        <div class="wizard-actions">
+                            <button class="btn btn-secondary" type="button" onclick="wizardPrev()">← Back</button>
+                            <button class="btn btn-primary" type="button" onclick="wizardNext()">Next: Review →</button>
+                        </div>
+                    </div>
+
+                    <!-- Step 4: Review -->
+                    <div class="wizard-panel" id="wizard-step-3">
+                        <h3 class="wizard-panel-title">📋 Review & Submit</h3>
+                        <p class="wizard-panel-desc">Verify your details before submission</p>
+                        <table class="review-table" id="review-table">
+                            <tbody></tbody>
+                        </table>
+                        <div class="wizard-actions">
+                            <button class="btn btn-secondary" type="button" onclick="wizardPrev()">← Back</button>
+                            <button class="btn btn-success btn-lg" type="button" id="submit-btn" onclick="submitApplication()">
+                                ✨ Submit Application
+                            </button>
+                        </div>
+                    </div>
+
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+let wizardStep = 0;
+
+function wizardGoTo(step) {
+    if (step > wizardStep && !validateWizardStep(wizardStep)) return;
+    wizardStep = step;
+    document.querySelectorAll('.wizard-panel').forEach(p => p.classList.remove('active'));
+    const panel = document.getElementById('wizard-step-' + step);
+    if (panel) panel.classList.add('active');
+
+    const dots = document.querySelectorAll('.wizard-step-dot');
+    const lines = document.querySelectorAll('.wizard-step-line');
+    dots.forEach((dot, i) => {
+        dot.classList.remove('active', 'completed');
+        if (i < step) dot.classList.add('completed');
+        else if (i === step) dot.classList.add('active');
+    });
+    lines.forEach((line, i) => line.classList.toggle('completed', i < step));
+
+    if (step === 3) populateReview();
+}
+
+function wizardNext() { if (wizardStep < 3) wizardGoTo(wizardStep + 1); }
+function wizardPrev() { if (wizardStep > 0) wizardGoTo(wizardStep - 1); }
+
+function validateWizardStep(step) {
+    const fields = { 0: ['input-name', 'input-marks', 'input-exam', 'input-attempts'], 1: ['input-income', 'input-family', 'input-expenses'], 2: ['input-rank', 'input-placement'] };
+    for (const id of (fields[step] || [])) {
+        const el = document.getElementById(id);
+        if (el && (!el.value || el.value.trim() === '')) {
+            el.focus(); el.style.borderColor = 'var(--accent-red)';
+            setTimeout(() => el.style.borderColor = '', 2000);
+            showToast('Please fill in all required fields', 'error');
+            return false;
+        }
+    }
+    return true;
+}
+
+document.getElementById('input-year').addEventListener('change', function () {
+    const year = parseInt(this.value);
+    const marksInput = document.getElementById('input-marks');
+    const examInput = document.getElementById('input-exam');
+    if (year === 1) {
+        document.getElementById('marks-hint').textContent = 'Final Exam Marks (0–500)';
+        document.getElementById('exam-hint').textContent = 'Competitive Exam Score (0–360)';
+        marksInput.placeholder = 'e.g. 420';
+        examInput.placeholder = 'e.g. 280';
+    } else {
+        document.getElementById('marks-hint').textContent = 'CGPA (0–10) — will be converted';
+        document.getElementById('exam-hint').textContent = 'Competitive Exam Score (0–100)';
+        marksInput.placeholder = 'e.g. 8.5';
+        examInput.placeholder = 'e.g. 82';
+    }
+});
+
+function populateReview() {
+    const data = getFormData();
+    const rows = [
+        ['Full Name', data.name], ['Year of Study', 'Year ' + data.year],
+        ['Marks / CGPA', data.marks], ['Exam Score', data.exam],
+        ['Attempts', data.attempts], ['Annual Income', formatCurrency(data.income)],
+        ['Family Size', data.family_size], ['Annual Expenses', formatCurrency(data.expenses)],
+        ['Credit Score', data.credit_score], ['Past Defaults', data.defaults],
+        ['Institution Rank', data.rank], ['Placement Rate', data.placement + '%'],
+        ['Existing Loans', formatCurrency(data.existing_loans)], ['Monthly EMI', formatCurrency(data.emi)],
+        ['Loan Amount Requested', data.loan_amount_requested > 0 ? formatCurrency(data.loan_amount_requested) : 'Maximum eligible'],
+    ];
+    document.querySelector('#review-table tbody').innerHTML = rows.map(([l, v]) => `<tr><td>${l}</td><td>${v}</td></tr>`).join('');
+}
+
+function getFormData() {
+    const year = parseInt(document.getElementById('input-year').value) || 2;
+    let marks = parseFloat(document.getElementById('input-marks').value) || 0;
+    let exam = parseFloat(document.getElementById('input-exam').value) || 0;
+    if (year !== 1) marks = (marks / 10) * 100;
+    return {
+        name: document.getElementById('input-name').value.trim(), year, marks, exam,
+        attempts: parseInt(document.getElementById('input-attempts').value) || 1,
+        income: parseFloat(document.getElementById('input-income').value) || 0,
+        family_size: parseInt(document.getElementById('input-family').value) || 1,
+        expenses: parseFloat(document.getElementById('input-expenses').value) || 0,
+        credit_score: parseFloat(document.getElementById('input-credit').value) || 300,
+        defaults: parseInt(document.getElementById('input-defaults').value) || 0,
+        rank: parseInt(document.getElementById('input-rank').value) || 1000,
+        placement: parseFloat(document.getElementById('input-placement').value) || 60,
+        existing_loans: parseFloat(document.getElementById('input-existing-loans').value) || 0,
+        emi: parseFloat(document.getElementById('input-emi').value) || 0,
+        loan_amount_requested: parseFloat(document.getElementById('input-loan-amount').value) || 0,
+    };
+}
+
+async function submitApplication() {
+    const data = getFormData();
+    if (!data.name) { showToast('Please enter your name', 'error'); return; }
+
+    showLoading('Processing your application...');
+    try {
+        const res = await fetch('/api/applications', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data),
+        });
+        if (!res.ok) { const err = await res.json(); throw new Error(err.detail || 'Failed'); }
+        const result = await res.json();
+        localStorage.setItem('applicationResult', JSON.stringify(result));
+        hideLoading();
+        showToast('Application processed! Redirecting...', 'success');
+        setTimeout(() => { window.location.href = '/static/results.html'; }, 1500);
+    } catch (err) {
+        hideLoading();
+        showToast('Error: ' + err.message, 'error');
+    }
+}
+
+function formatCurrency(amount) {
+    if (!amount) return '—';
+    try { return '₹' + new Intl.NumberFormat('en-IN').format(Math.round(amount)); }
+    catch (e) { return '₹' + amount; }
+}
+
+function showLoading(text) {
+    document.getElementById('loading-text').textContent = text || 'Processing...';
+    document.getElementById('loading-overlay').classList.add('active');
+}
+function hideLoading() { document.getElementById('loading-overlay').classList.remove('active'); }
+
+function showToast(message, type) {
+    type = type || 'info';
+    const icons = { success: '✅', error: '❌', info: 'ℹ️' };
+    const toast = document.createElement('div');
+    toast.className = 'toast ' + type;
+    toast.innerHTML = '<span>' + (icons[type] || '') + '</span><span>' + message + '</span>';
+    document.getElementById('toast-container').appendChild(toast);
+    setTimeout(() => { toast.style.opacity = '0'; toast.style.transform = 'translateX(60px)'; toast.style.transition = 'all 0.3s ease'; setTimeout(() => toast.remove(), 300); }, 4000);
+}
+
+// Auto-scroll to form on page load
+document.addEventListener('DOMContentLoaded', function () {
+    // Scroll to top first, then to form
+    window.scrollTo(0, 0);
+    setTimeout(() => {
+        const form = document.querySelector('.wizard-container');
+        if (form) {
+            const y = form.getBoundingClientRect().top + window.pageYOffset - 20;
+            window.scrollTo({ top: y, behavior: 'smooth' });
+        }
+    }, 300);
+});
+</script>
+</body>
+</html>

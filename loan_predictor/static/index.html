@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LoanIQ — AI Loan Approval & Disbursement System</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>">
+</head>
+<body>
+
+<div class="bg-grid"></div>
+
+<nav class="navbar">
+    <div class="navbar-inner">
+        <a href="/" class="navbar-brand">
+            <div class="logo-icon">LQ</div>
+            <span>LoanIQ</span>
+        </a>
+        <ul class="navbar-links">
+            <li><a href="/" class="active">Home</a></li>
+            <li><a href="/static/apply.html">Apply</a></li>
+        </ul>
+    </div>
+</nav>
+
+<section class="section active" id="hero-section">
+    <div class="app-container">
+        <div class="hero-content">
+            <div class="hero-badge">
+                <span>⚡</span> ML-Powered Predictions
+            </div>
+            <h1 class="hero-title">
+                Intelligent <span class="gradient-text">Loan Approval</span> &amp; Disbursement
+            </h1>
+            <p class="hero-desc">
+                Predict loan approval chances with advanced ML models. Our system combines Logistic Regression &amp; Decision Tree algorithms with 6 custom scoring indices for accurate, transparent decisions.
+            </p>
+            <div class="hero-actions">
+                <button class="btn btn-primary btn-lg" onclick="window.location.href='/static/apply.html'">
+                    🚀 Start Application
+                </button>
+            </div>
+
+            <div class="pipeline-tracker">
+                <div class="pipeline-step">
+                    <div class="pipeline-dot active" data-step="0">📝<span class="pipeline-label">Application</span></div>
+                </div>
+                <div class="pipeline-line"></div>
+                <div class="pipeline-step">
+                    <div class="pipeline-dot" data-step="1">📊<span class="pipeline-label">Scoring</span></div>
+                </div>
+                <div class="pipeline-line"></div>
+                <div class="pipeline-step">
+                    <div class="pipeline-dot" data-step="2">🤖<span class="pipeline-label">ML Model</span></div>
+                </div>
+                <div class="pipeline-line"></div>
+                <div class="pipeline-step">
+                    <div class="pipeline-dot" data-step="3">✅<span class="pipeline-label">Decision</span></div>
+                </div>
+                <div class="pipeline-line"></div>
+                <div class="pipeline-step">
+                    <div class="pipeline-dot" data-step="4">💳<span class="pipeline-label">Disburse</span></div>
+                </div>
+                <div class="pipeline-line"></div>
+                <div class="pipeline-step">
+                    <div class="pipeline-dot" data-step="5">🛡️<span class="pipeline-label">Monitor</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+    // Auto-redirect to apply page after 3 seconds
+    setTimeout(() => {
+        window.location.href = '/static/apply.html';
+    }, 3000);
+</script>
+</body>
+</html>

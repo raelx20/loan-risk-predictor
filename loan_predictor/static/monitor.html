@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LoanIQ — Risk Monitor</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>">
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="toast-container" id="toast-container"></div>
+
+<nav class="navbar">
+    <div class="navbar-inner">
+        <a href="/" class="navbar-brand">
+            <div class="logo-icon">LQ</div>
+            <span>LoanIQ</span>
+        </a>
+        <ul class="navbar-links">
+            <li><a href="/">Home</a></li>
+            <li><a href="/static/apply.html">Apply</a></li>
+            <li><a href="/static/disburse.html">Disbursement</a></li>
+            <li><a href="/static/monitor.html" class="active">Monitor</a></li>
+        </ul>
+    </div>
+</nav>
+
+<section class="section active">
+    <div class="app-container">
+        <div class="text-center">
+            <h2 class="section-title">Risk Monitoring</h2>
+            <p class="section-subtitle">Real-time risk assessment and recommendations</p>
+        </div>
+
+        <div class="risk-grid">
+            <div class="glass-card">
+                <div class="risk-level-display">
+                    <div class="risk-level-icon low" id="risk-icon">🛡️</div>
+                    <div class="risk-level-text low" id="risk-level-text">Loading...</div>
+                    <p class="text-muted" style="font-size: 0.85rem;">Current risk assessment</p>
+                    <div class="risk-flags" id="risk-flags-container"></div>
+                </div>
+            </div>
+            <div class="glass-card">
+                <h3 style="font-size: 1rem; font-weight: 700; margin-bottom: 16px; color: var(--text-bright);">Recommendation</h3>
+                <div class="risk-recommendation" id="risk-recommendation">Loading risk assessment...</div>
+                <div class="mt-24">
+                    <h4 style="font-size: 0.85rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 12px;">Disbursement Status</h4>
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <span class="timeline-tag" id="monitor-disb-status">—</span>
+                        <span class="text-muted" style="font-size: 0.85rem;" id="monitor-progress-text">—</span>
+                    </div>
+                </div>
+                <div class="mt-24">
+                    <button class="btn btn-secondary btn-sm" onclick="refreshMonitor()">🔄 Refresh</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+const appId = localStorage.getItem('applicationId');
+if (!appId) { window.location.href = '/static/apply.html'; }
+
+function showToast(m, type) {
+    type = type || 'info';
+    const icons = { success: '✅', error: '❌', info: 'ℹ️' };
+    const toast = document.createElement('div'); toast.className = 'toast ' + type;
+    toast.innerHTML = '<span>' + (icons[type]||'') + '</span><span>' + m + '</span>';
+    document.getElementById('toast-container').appendChild(toast);
+    setTimeout(() => { toast.style.opacity='0'; toast.style.transform='translateX(60px)'; toast.style.transition='all 0.3s ease'; setTimeout(() => toast.remove(), 300); }, 4000);
+}
+
+async function refreshMonitor() {
+    if (!appId) return;
+    try {
+        const res = await fetch('/api/monitor/' + appId);
+        if (!res.ok) return;
+        const monitor = await res.json();
+        const level = monitor.risk.level;
+
+        document.getElementById('risk-icon').className = 'risk-level-icon ' + level.toLowerCase();
+        document.getElementById('risk-icon').textContent = level === 'Low' ? '🛡️' : level === 'Medium' ? '⚠️' : '🚨';
+
+        const levelText = document.getElementById('risk-level-text');
+        levelText.className = 'risk-level-text ' + level.toLowerCase();
+        levelText.textContent = level + ' Risk';
+
+        const flagsContainer = document.getElementById('risk-flags-container');
+        if (monitor.risk.flags.length > 0) {
+            flagsContainer.innerHTML = monitor.risk.flags.map(f => `<span class="risk-flag">${f}</span>`).join('');
+        } else {
+            flagsContainer.innerHTML = '<span class="text-muted" style="font-size: 0.8rem;">No risk flags</span>';
+        }
+
+        document.getElementById('risk-recommendation').textContent = monitor.recommendation;
+
+        const disbStatus = document.getElementById('monitor-disb-status');
+        disbStatus.textContent = monitor.disbursement_status;
+        disbStatus.className = 'timeline-tag ' + (monitor.disbursement_status === 'Active' ? 'released' : monitor.disbursement_status === 'Paused' ? 'paused' : 'pending');
+
+        showToast('Risk assessment loaded', 'success');
+    } catch (e) { console.error('Monitor error:', e); }
+}
+
+refreshMonitor();
+</script>
+</body>
+</html>
